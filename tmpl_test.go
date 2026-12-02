@@ -27,6 +27,7 @@ func init() {
 	template.Must(template.New("").Parse(tmplMIT))
 	template.Must(template.New("").Parse(tmplBSD))
 	template.Must(template.New("").Parse(tmplMPL))
+	template.Must(template.New("").Parse(tmplPolyFormNoncommercial))
 }
 
 func TestFetchTemplate(t *testing.T) {
@@ -99,6 +100,15 @@ func TestFetchTemplate(t *testing.T) {
 			nil,
 		},
 
+		{
+			"polyform noncommercial license template",
+			"PolyForm-Noncommercial-1.0.0",
+			"",
+			spdxOff,
+			tmplPolyFormNoncommercial,
+			nil,
+		},
+
 		// SPDX variants
 		{
 			"apache license template with SPDX added",
@@ -106,6 +116,14 @@ func TestFetchTemplate(t *testing.T) {
 			"",
 			spdxOn,
 			tmplApache + spdxSuffix,
+			nil,
+		},
+		{
+			"polyform noncommercial license template with SPDX added",
+			"PolyForm-Noncommercial-1.0.0",
+			"",
+			spdxOn,
+			tmplPolyFormNoncommercial + spdxSuffix,
 			nil,
 		},
 		{
@@ -269,6 +287,57 @@ SPDX-License-Identifier: Spdx
 			}
 			if string(got) != tt.want {
 				t.Errorf("returned \n%q\n, want: \n%q", string(got), tt.want)
+			}
+		})
+	}
+}
+
+func TestPolyFormNoncommercialTemplate(t *testing.T) {
+	const body = "\n\nLicensed under the PolyForm Noncommercial License 1.0.0.\n" +
+		"You may obtain a copy of the license at:\n\n" +
+		"https://polyformproject.org/licenses/noncommercial/1.0.0\n\n"
+
+	tests := []struct {
+		name     string
+		template string
+		data     licenseData
+		want     string
+	}{
+		{
+			"year and holder",
+			tmplPolyFormNoncommercial,
+			licenseData{Year: "2018", Holder: "Acme Inc"},
+			"Copyright (c) 2018 Acme Inc" + body + "Required Notice: Copyright (c) 2018 Acme Inc\n\n",
+		},
+		{
+			"empty year",
+			tmplPolyFormNoncommercial,
+			licenseData{Year: "", Holder: "Acme Inc"},
+			"Copyright (c) Acme Inc" + body + "Required Notice: Copyright (c) Acme Inc\n\n",
+		},
+		{
+			"empty holder",
+			tmplPolyFormNoncommercial,
+			licenseData{Year: "2018", Holder: ""},
+			"Copyright (c) 2018" + body + "Required Notice: Copyright (c) 2018\n\n",
+		},
+		{
+			"with SPDX suffix",
+			tmplPolyFormNoncommercial + spdxSuffix,
+			licenseData{Year: "2018", Holder: "Acme Inc", SPDXID: "PolyForm-Noncommercial-1.0.0"},
+			"Copyright (c) 2018 Acme Inc" + body + "Required Notice: Copyright (c) 2018 Acme Inc\n\n" +
+				"SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0\n\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tpl := template.Must(template.New("").Parse(tt.template))
+			got, err := executeTemplate(tpl, tt.data, "", "", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("got:\n%q\nwant:\n%q", got, tt.want)
 			}
 		})
 	}

@@ -29,6 +29,8 @@ var licenseTemplate = map[string]string{
 	"MIT":        tmplMIT,
 	"bsd":        tmplBSD,
 	"MPL-2.0":    tmplMPL,
+
+	"PolyForm-Noncommercial-1.0.0": tmplPolyFormNoncommercial,
 }
 
 // maintain backwards compatibility by mapping legacy license types to their
@@ -142,6 +144,15 @@ SOFTWARE.`
 const tmplMPL = `This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.`
+
+const tmplPolyFormNoncommercial = `Copyright (c){{ if .Year }} {{.Year}}{{ end }} {{.Holder}}
+
+Licensed under the PolyForm Noncommercial License 1.0.0.
+You may obtain a copy of the license at:
+
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Required Notice: Copyright (c){{ if .Year }} {{.Year}}{{ end }} {{.Holder}}`
 
 const tmplSPDX = `{{ if .Holder }}Copyright{{ if .Year }} {{.Year}}{{ end }} {{.Holder}}
 {{ end }}SPDX-License-Identifier: {{.SPDXID}}`
