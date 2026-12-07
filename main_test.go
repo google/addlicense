@@ -339,6 +339,7 @@ func TestLicenseHeader(t *testing.T) {
 				"f.proto",
 				"f.rs",
 				"f.swift",
+				"f.typ",
 				"f.v", "f.sv",
 			},
 			"// HYS\n\n",
