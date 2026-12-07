@@ -354,6 +354,8 @@ func licenseHeader(path string, tmpl *template.Template, data licenseData) ([]by
 		".sql", ".sdl",
 		".vhdl", ".vhd":
 		lic, err = executeTemplate(tmpl, data, "", "-- ", "")
+	case ".handlebars", ".hbs":
+		lic, err = executeTemplate(tmpl, data, "{{!--", "", "--}}")
 	case
 		".html", ".htm",
 		".vue",
