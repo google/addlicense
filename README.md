@@ -20,7 +20,7 @@ addlicense requires go 1.16 or later.
     -check  check only mode: verify presence of license headers and exit with non-zero code if missing
     -f      license file
     -ignore file patterns to ignore, for example: -ignore **/*.go -ignore vendor/**
-    -l      license type: apache, bsd, mit, mpl (default "apache")
+    -l      license type: apache, bsd, mit, mpl, PolyForm-Noncommercial-1.0.0 (default "apache")
     -s      Include SPDX identifier in license header. Set -s=only to only include SPDX identifier.
     -v      verbose mode: print the name of the files that are modified
     -y      copyright year(s) (default is the current year)

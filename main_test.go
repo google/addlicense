@@ -89,6 +89,35 @@ func TestMultiyear(t *testing.T) {
 	run(t, "diff", samplefile, sampleLicensed)
 }
 
+func TestPolyFormNoncommercial(t *testing.T) {
+	if os.Getenv("RUNME") != "" {
+		main()
+		return
+	}
+
+	tmp := tempDir(t)
+	t.Logf("tmp dir: %s", tmp)
+	samplefile := filepath.Join(tmp, "file.c")
+	const sampleLicensed = "testdata/polyform_noncommercial_file.c"
+
+	run(t, "cp", "testdata/initial/file.c", samplefile)
+
+	// run at least 2 times to ensure the program is idempotent
+	for i := 0; i < 2; i++ {
+		t.Logf("run #%d", i)
+		cmd := exec.Command(os.Args[0],
+			"-test.run=TestPolyFormNoncommercial",
+			"-l", "PolyForm-Noncommercial-1.0.0", "-c", "Google LLC",
+			"-y", "2018", samplefile,
+		)
+		cmd.Env = []string{"RUNME=1"}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		run(t, "diff", samplefile, sampleLicensed)
+	}
+}
+
 func TestWriteErrors(t *testing.T) {
 	if os.Getenv("RUNME") != "" {
 		main()
