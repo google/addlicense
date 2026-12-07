@@ -317,6 +317,7 @@ func licenseHeader(path string, tmpl *template.Template, data licenseData) ([]by
 		".proto",
 		".rs",
 		".swift",
+		".typ",
 		".v", ".sv":
 		lic, err = executeTemplate(tmpl, data, "", "// ", "")
 	case
