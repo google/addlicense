@@ -323,6 +323,7 @@ func licenseHeader(path string, tmpl *template.Template, data licenseData) ([]by
 		".awk",
 		".buckconfig", "buck",
 		".bzl", ".bazel", "build", ".build",
+		".core",
 		".dockerfile", "dockerfile",
 		".ex", ".exs",
 		".fpp",
@@ -350,8 +351,11 @@ func licenseHeader(path string, tmpl *template.Template, data licenseData) ([]by
 	case
 		".hs",
 		".lua",
-		".sql", ".sdl":
+		".sql", ".sdl",
+		".vhdl", ".vhd":
 		lic, err = executeTemplate(tmpl, data, "", "-- ", "")
+	case ".handlebars", ".hbs":
+		lic, err = executeTemplate(tmpl, data, "{{!--", "", "--}}")
 	case
 		".html", ".htm",
 		".vue",
@@ -395,6 +399,7 @@ var head = []string{
 	"<?php",                    // PHP opening tag
 	"# escape",                 // Dockerfile directive https://docs.docker.com/engine/reference/builder/#parser-directives
 	"# syntax",                 // Dockerfile directive https://docs.docker.com/engine/reference/builder/#parser-directives
+	"capi=",                    // FuseSoC .core files
 }
 
 func hashBang(b []byte) []byte {
