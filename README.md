@@ -25,6 +25,9 @@ addlicense requires go 1.16 or later.
     -v      verbose mode: print the name of the files that are modified
     -y      copyright year(s) (default is the current year)
 
+Run `addlicense -version` (or `--version`) to print the installed version
+without scanning files. Builds without version information report `(devel)`.
+
 The pattern argument can be provided multiple times, and may also refer
 to single files.  Directories are processed recursively.
 

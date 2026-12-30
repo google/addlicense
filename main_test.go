@@ -40,6 +40,26 @@ func tempDir(t *testing.T) string {
 	return dir
 }
 
+func TestVersion(t *testing.T) {
+	if os.Getenv("RUNME") != "" {
+		main()
+		return
+	}
+
+	for _, args := range [][]string{{"-version"}, {"--version", "-f", "missing-template", "missing-path"}} {
+		cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestVersion$"}, args...)...)
+		cmd.Env = []string{"RUNME=1"}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+		line := strings.SplitN(string(out), "\n", 2)[0]
+		if !strings.HasPrefix(line, "addlicense ") || len(strings.Fields(line)) != 2 {
+			t.Errorf("%v: expected addlicense and its version, got %q", args, line)
+		}
+	}
+}
+
 func TestInitial(t *testing.T) {
 	if os.Getenv("RUNME") != "" {
 		main()

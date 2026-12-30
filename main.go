@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"strings"
 	"text/template"
 	"time"
@@ -35,6 +36,7 @@ import (
 )
 
 const helpText = `Usage: addlicense [flags] pattern [pattern ...]
+       addlicense -version
 
 The program ensures source code files have copyright license headers
 by scanning directory patterns recursively.
@@ -49,6 +51,9 @@ Flags:
 
 `
 
+// GoReleaser sets version via -ldflags.
+var version string
+
 var (
 	skipExtensionFlags stringSlice
 	ignorePatterns     stringSlice
@@ -59,6 +64,7 @@ var (
 	licensef  = flag.String("f", "", "license file")
 	year      = flag.String("y", fmt.Sprint(time.Now().Year()), "copyright year(s)")
 	verbose   = flag.Bool("v", false, "verbose mode: print the name of the files that are modified or were skipped")
+	showVer   = flag.Bool("version", false, "print the version and exit")
 	checkonly = flag.Bool("check", false, "check only mode: verify presence of license headers and exit with non-zero code if missing")
 )
 
@@ -107,8 +113,22 @@ func (i *spdxFlag) Set(value string) error {
 	return nil
 }
 
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
+
 func main() {
 	flag.Parse()
+	if *showVer {
+		fmt.Println("addlicense", buildVersion())
+		return
+	}
 	if flag.NArg() == 0 {
 		flag.Usage()
 		os.Exit(1)
