@@ -15,7 +15,9 @@ addlicense requires go 1.16 or later.
 ## usage
 
     addlicense [flags] pattern [pattern ...]
+    addlicense [flags] -assume-filename name -
 
+    -assume-filename  name used to select the license header for standard input
     -c      copyright holder (default "Google LLC")
     -check  check only mode: verify presence of license headers and exit with non-zero code if missing
     -f      license file
@@ -35,6 +37,17 @@ all subdirectories:
 
 The `-ignore` flag can use any pattern [supported by
 doublestar](https://github.com/bmatcuk/doublestar#patterns).
+
+To process a single file in a pipeline, pass `-` as the only input and
+use `-assume-filename` to choose the comment style and apply ignore patterns.
+For example, to format a Python script without creating a temporary file:
+
+    addlicense -assume-filename script.py - < input.py > output.py
+
+The assumed file is never opened. Ignored, unsupported, generated and
+already licensed input passes through unchanged. With `-check`, only the
+assumed name is printed if the header is missing, and the command exits
+with status 1. Use `./-` to refer to a file literally named `-`.
 
 ## Running in a Docker Container
 
