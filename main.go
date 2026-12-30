@@ -21,6 +21,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/ioutil"
 	"log"
 	"os"
@@ -45,6 +46,9 @@ to any file that already has one.
 The pattern argument can be provided multiple times, and may also refer
 to single files.
 
+Use -assume-filename name with a single - argument to read from standard
+input and write to standard output without opening the named file.
+
 Flags:
 
 `
@@ -53,6 +57,8 @@ var (
 	skipExtensionFlags stringSlice
 	ignorePatterns     stringSlice
 	spdx               spdxFlag
+
+	assumeFilename = flag.String("assume-filename", "", "filename for standard input (-)")
 
 	holder    = flag.String("c", "Google LLC", "copyright holder")
 	license   = flag.String("l", "apache", "license type: apache, bsd, mit, mpl")
@@ -145,6 +151,19 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if *assumeFilename != "" {
+		if flag.NArg() != 1 || flag.Arg(0) != "-" {
+			log.Fatal("-assume-filename requires '-' as the only input")
+		}
+		processStdin(*assumeFilename, t, data)
+		return
+	}
+	for _, path := range flag.Args() {
+		if path == "-" {
+			log.Fatal("standard input requires -assume-filename")
+		}
+	}
+
 	// process at most 1000 files in parallel
 	ch := make(chan *file, 1000)
 	done := make(chan struct{})
@@ -216,15 +235,20 @@ func walk(ch chan<- *file, start string) error {
 		if fi.IsDir() {
 			return nil
 		}
-		if fileMatches(path, ignorePatterns) {
-			if *verbose {
-				log.Printf("skipping: %s", path)
-			}
+		if skipFile(path) {
 			return nil
 		}
 		ch <- &file{path, fi.Mode()}
 		return nil
 	})
+}
+
+func skipFile(path string) bool {
+	ignored := fileMatches(path, ignorePatterns)
+	if ignored && *verbose {
+		log.Printf("skipping: %s", path)
+	}
+	return ignored
 }
 
 // fileMatches determines if path matches one of the provided file patterns.
@@ -239,6 +263,40 @@ func fileMatches(path string, patterns []string) bool {
 		}
 	}
 	return false
+}
+
+// processStdin uses name for the comment style and ignore patterns only.
+func processStdin(name string, tmpl *template.Template, data licenseData) {
+	b, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var lic []byte
+	if !skipFile(name) {
+		lic, err = licenseHeader(name, tmpl, data)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	missing := lic != nil && !licensedOrGenerated(b)
+	if *checkonly {
+		if missing {
+			fmt.Println(name)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if missing {
+		b = prependLicense(b, lic)
+	}
+	if _, err := os.Stdout.Write(b); err != nil {
+		log.Fatal(err)
+	}
+	if *verbose && missing {
+		log.Printf("%s modified", name)
+	}
 }
 
 // addLicense add a license to the file if missing.
@@ -256,10 +314,13 @@ func addLicense(path string, fmode os.FileMode, tmpl *template.Template, data li
 	if err != nil {
 		return false, err
 	}
-	if hasLicense(b) || isGenerated(b) {
+	if licensedOrGenerated(b) {
 		return false, err
 	}
+	return true, ioutil.WriteFile(path, prependLicense(b, lic), fmode)
+}
 
+func prependLicense(b, lic []byte) []byte {
 	line := hashBang(b)
 	if len(line) > 0 {
 		b = b[len(line):]
@@ -268,8 +329,7 @@ func addLicense(path string, fmode os.FileMode, tmpl *template.Template, data li
 		}
 		lic = append(line, lic...)
 	}
-	b = append(lic, b...)
-	return true, ioutil.WriteFile(path, b, fmode)
+	return append(lic, b...)
 }
 
 // fileHasLicense reports whether the file at path contains a license header.
@@ -278,8 +338,12 @@ func fileHasLicense(path string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	// If generated, we count it as if it has a license.
-	return hasLicense(b) || isGenerated(b), nil
+	return licensedOrGenerated(b), nil
+}
+
+// Generated files count as licensed both when checking and when adding headers.
+func licensedOrGenerated(b []byte) bool {
+	return hasLicense(b) || isGenerated(b)
 }
 
 // licenseHeader populates the provided license template with data, and returns

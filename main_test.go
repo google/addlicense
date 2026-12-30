@@ -65,6 +65,49 @@ func TestInitial(t *testing.T) {
 	}
 }
 
+func TestStdin(t *testing.T) {
+	if os.Getenv("RUNME") != "" {
+		main()
+		os.Exit(0) // Keep the test runner's PASS message out of stdout.
+	}
+
+	const input = "#!/bin/sh\necho hello\n"
+	const licensed = "#!/bin/sh\n# SPDX-License-Identifier: MIT\n\necho hello\n"
+	for _, test := range []struct {
+		name, input, stdout string
+		flags               []string
+		exit                int
+	}{
+		{"script", input, licensed, nil, 0},
+		{"already licensed", licensed, licensed, nil, 0},
+		{"ignored", input, input, []string{"-ignore", "*.sh"}, 0},
+		{"check missing", input, "tool.sh\n", []string{"-check"}, 1},
+		{"check licensed", licensed, "", []string{"-check"}, 0},
+		{"check ignored", input, "", []string{"-check", "-ignore", "*.sh"}, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			args := []string{"-test.run=^TestStdin$", "-l=mit", "-s=only", "-c=", "-assume-filename=tool.sh"}
+			args = append(args, test.flags...)
+			cmd := exec.Command(os.Args[0], append(args, "-")...)
+			cmd.Dir = t.TempDir()
+			cmd.Env = []string{"RUNME=1", "GOCOVERDIR=."}
+			cmd.Stdin = strings.NewReader(test.input)
+			var stdout, stderr strings.Builder
+			cmd.Stdout, cmd.Stderr = &stdout, &stderr
+			err := cmd.Run()
+			if cmd.ProcessState == nil {
+				t.Fatal(err)
+			}
+			if cmd.ProcessState.ExitCode() != test.exit || stdout.String() != test.stdout || stderr.Len() != 0 {
+				t.Fatalf("got %v, stdout %q, stderr %q; want exit %d, stdout %q", err, stdout.String(), stderr.String(), test.exit, test.stdout)
+			}
+			if _, err := os.Stat(filepath.Join(cmd.Dir, "tool.sh")); !os.IsNotExist(err) {
+				t.Errorf("expected no file at the assumed path, got %v", err)
+			}
+		})
+	}
+}
+
 func TestMultiyear(t *testing.T) {
 	if os.Getenv("RUNME") != "" {
 		main()
